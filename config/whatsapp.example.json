@@ -1,0 +1,7 @@
+{
+  "apiUrl": "https://crm.lkfcred.com/evolution-webhook/api.php",
+  "secret": "PREENCHER_NO_SERVIDOR",
+  "evolutionUrl": "http://IP_DA_VPS:8080",
+  "evolutionApiKey": "PREENCHER_NO_SERVIDOR",
+  "evolutionInstanceName": "lkfcred"
+}

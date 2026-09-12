@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f3eb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-border: #e4dbcb;
+  --muted: #6b7280;
+  --primary: #10233f;
+  --primary-contrast: #f8fafc;
+  --accent: #c9932e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sora);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sora), "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, white);
+}
+
+.crm-bg-pattern {
+  background-image:
+    radial-gradient(circle at 11% 16%, rgba(201, 147, 46, 0.22), transparent 32%),
+    radial-gradient(circle at 82% 8%, rgba(16, 35, 63, 0.16), transparent 30%),
+    linear-gradient(180deg, rgba(247, 243, 235, 1) 0%, rgba(241, 235, 224, 1) 100%);
+}
+
+.panel-reveal {
+  animation: panel-reveal 500ms ease both;
+}
+
+.panel-reveal-delay-1 {
+  animation-delay: 120ms;
+}
+
+.panel-reveal-delay-2 {
+  animation-delay: 200ms;
+}
+
+.panel-reveal-delay-3 {
+  animation-delay: 280ms;
+}
+
+.panel-reveal-delay-4 {
+  animation-delay: 360ms;
+}
+
+@keyframes panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
