@@ -215,7 +215,7 @@ type CampaignLead = {
 };
 
 type AgendaView = "month" | "week" | "day" | "list";
-type ViewMode = "dashboard" | "pipeline" | "whatsappKanban" | "clientes" | "auditoria" | "agenda" | "usuarios" | "statusTelemarketing" | "campanhas";
+type ViewMode = "dashboard" | "pipeline" | "whatsappKanban" | "clientes" | "auditoria" | "agenda" | "usuarios" | "statusTelemarketing" | "campanhas" | "consultaOffline";
 type IntegrationPanel =
   | "lemitt"
   | "consultaOffline"
@@ -3975,6 +3975,7 @@ export default function Home() {
             <button className={sidebarButton} onClick={() => setView("agenda")}>Agenda</button>
             <button className={sidebarButton} onClick={() => setView("dashboard")}>Dashboard</button>
             <button className={sidebarButton} onClick={() => setView("auditoria")}>Auditoria</button>
+            <button className={sidebarButton} onClick={() => setView("consultaOffline")}>Consulta Offline</button>
 
             <div className={sidebarSection}>Administrativo</div>
             <button className={sidebarButton} onClick={() => setView("usuarios")}>Usuarios</button>
@@ -4034,6 +4035,27 @@ export default function Home() {
                 </button>
               </div>
             </header>
+
+            {view === "consultaOffline" ? (
+              <section className={`${shellPanel} p-4`}>
+                <div className="mb-2 text-xl font-semibold text-[#17200f]">Consulta Offline</div>
+                <div className="mb-5 max-w-2xl text-sm text-[#66715b]">
+                  Consulte um CPF individualmente ou acompanhe um lote usando a conexão configurada. Esta área é separada das telas existentes do Hub.
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-2xl border border-[#d7dece] bg-white p-5">
+                    <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6f8c1a]">Consulta individual</div>
+                    <div className="mt-2 text-sm text-[#66715b]">Abra a conexão de consulta e consulte um CPF autorizado.</div>
+                    <button className="mt-5 rounded-2xl border border-[#a7d600] bg-[#d8ff1f] px-4 py-2 text-[13px] font-semibold text-[#17200f]" onClick={() => openIntegrationPanel("consultaOffline")} type="button">Abrir consulta</button>
+                  </div>
+                  <div className="rounded-2xl border border-[#d7dece] bg-white p-5">
+                    <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6f8c1a]">Consulta em lote</div>
+                    <div className="mt-2 text-sm text-[#66715b]">Use um CSV de CPFs e acompanhe o processamento com checkpoint.</div>
+                    <button className="mt-5 rounded-2xl border border-[#cdd7c2] bg-[#f7f8f3] px-4 py-2 text-[13px] font-semibold text-[#243018]" onClick={() => { openIntegrationPanel("consultaOffline"); setIntegrationActionMode("lote"); }} type="button">Abrir lote</button>
+                  </div>
+                </div>
+              </section>
+            ) : null}
 
             {view === "dashboard" ? (
               <section className={`${shellPanel} p-4`}>
