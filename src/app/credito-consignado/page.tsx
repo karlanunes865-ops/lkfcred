@@ -27,6 +27,7 @@ const empregadores = [
   "GOV. SAO PAULO - PM",
   "GOV. SAO PAULO - SEC DA EDUCACAO",
   "GOV. SAO PAULO - SPPREV",
+  "GOV. PARANÁ",
   "IPREM SP",
   "PREF. SAO PAULO",
   "PREF. RIO DE JANEIRO",
@@ -216,6 +217,7 @@ export default function CreditoConsignadoPage() {
       <header className="sticky top-0 z-30 border-b border-[#dbe5ef] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
           <div>
+  
             <div className="text-[34px] font-semibold leading-none tracking-[-0.04em] text-[#123d7a]">
               LKF<span className="text-[#6b7280]">cred</span>
             </div>
