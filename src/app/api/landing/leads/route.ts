@@ -144,7 +144,17 @@ function normalizeBrazilianWhatsApp(value: unknown): PhoneValidation {
 
 function isValidCpf(value: unknown) {
   const cpf = digitsOnly(value);
-  return cpf.length === 11 && !/^(\d)\1{10}$/.test(cpf);
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  let sum = 0;
+  for (let index = 0; index < 9; index += 1) sum += Number(cpf[index]) * (10 - index);
+  let digit = 11 - (sum % 11);
+  if (digit >= 10) digit = 0;
+  if (digit !== Number(cpf[9])) return false;
+  sum = 0;
+  for (let index = 0; index < 10; index += 1) sum += Number(cpf[index]) * (11 - index);
+  digit = 11 - (sum % 11);
+  if (digit >= 10) digit = 0;
+  return digit === Number(cpf[10]);
 }
 
 function formatLeadMessage(lead: LeadPayload) {
@@ -280,6 +290,19 @@ function hasProviderEvent(conversation: unknown, eventName: string) {
   });
 }
 
+function hasRecentProviderEvent(conversation: unknown, eventName: string, windowMs = 10 * 60 * 1000) {
+  if (!conversation || typeof conversation !== "object") return false;
+  const messages = (conversation as { messages?: unknown }).messages;
+  if (!Array.isArray(messages)) return false;
+  const cutoff = Date.now() - windowMs;
+  return messages.some((message) => {
+    if (!message || typeof message !== "object") return false;
+    if (String((message as { provider_event?: unknown }).provider_event || "") !== eventName) return false;
+    const sentAt = Date.parse(String((message as { sent_at?: unknown }).sent_at || ""));
+    return Number.isFinite(sentAt) && sentAt >= cutoff;
+  });
+}
+
 async function appendConversationMessage(
   url: URL,
   conversationId: string,
@@ -307,20 +330,19 @@ async function sendEvolutionText(config: WebhookConfig, number: string, text: st
   }
 
   const url = `${config.evolutionUrl.replace(/\/+$/, "")}/message/sendText/${encodeURIComponent(config.evolutionInstanceName)}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: config.evolutionApiKey,
-    },
-    body: JSON.stringify({ number, text }),
-    cache: "no-store",
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    return { ok: false, error: payload?.response?.message || payload?.message || "EVOLUTION_SEND_FAILED" };
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: config.evolutionApiKey },
+      body: JSON.stringify({ number, text }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, error: payload?.response?.message || payload?.message || `EVOLUTION_SEND_FAILED_${response.status}` };
+    return { ok: true, payload };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? `EVOLUTION_UNAVAILABLE: ${error.message}` : "EVOLUTION_UNAVAILABLE" };
   }
-  return { ok: true, payload };
 }
 
 async function sendEvolutionTriageMenu(config: WebhookConfig, number: string, lead: LeadPayload) {
@@ -338,16 +360,19 @@ async function checkEvolutionWhatsAppNumber(config: WebhookConfig, number: strin
   }
 
   const url = `${config.evolutionUrl.replace(/\/+$/, "")}/chat/whatsappNumbers/${encodeURIComponent(config.evolutionInstanceName)}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: config.evolutionApiKey,
-    },
-    body: JSON.stringify({ numbers: [number] }),
-    cache: "no-store",
-  });
-  const payload = await response.json().catch(() => null);
+  let response: Response;
+  let payload: unknown;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: config.evolutionApiKey },
+      body: JSON.stringify({ numbers: [number] }),
+      cache: "no-store",
+    });
+    payload = await response.json().catch(() => null);
+  } catch {
+    return { ok: false, unavailable: true, error: "WHATSAPP_VALIDATION_UNAVAILABLE" };
+  }
 
   if (!response.ok) {
     const message =
@@ -465,6 +490,7 @@ export async function POST(request: Request) {
       stage: "nova",
       bot_status: "active",
       bot_step: "produto",
+      reset_bot: true,
       bot_answers: {
         produto_inicial: produto,
         vinculo_inicial: vinculo,
@@ -478,7 +504,7 @@ export async function POST(request: Request) {
     });
 
     const conversationId = String(conversation.id);
-    const alreadySentTriage = hasProviderEvent(conversation, "TRIAGE_SENT");
+    const alreadySentTriage = hasRecentProviderEvent(conversation, "TRIAGE_SENT");
     await appendStoredConversationMessage({ id: conversationId, message: formatLeadMessage(lead), direction: "internal", provider_event: "LANDING_LEAD" });
     await appendStoredConversationMessage({ id: conversationId, message: formatTriageNote(lead), direction: "internal", provider_event: "TRIAGE_PENDING" });
 

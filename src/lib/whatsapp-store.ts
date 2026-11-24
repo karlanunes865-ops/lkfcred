@@ -237,6 +237,7 @@ export async function createConversationFromCrm(changes: Record<string, unknown>
   const assignedToRaw = cleanText(changes.assigned_to ?? changes.vendedor, 80);
   const assignedTo = assignedToRaw === "sem responsavel" ? "" : assignedToRaw;
   const botAnswers = changes.bot_answers && typeof changes.bot_answers === "object" ? (changes.bot_answers as Record<string, unknown>) : {};
+  const resetBot = changes.reset_bot === true;
   const botStatus = assignedTo ? "human" : normalizeBotStatus(changes.bot_status);
   const botStep = normalizeBotStep(changes.bot_step) || (botStatus === "active" ? "produto" : "");
   const store = await loadWhatsAppStore();
@@ -277,8 +278,8 @@ export async function createConversationFromCrm(changes: Record<string, unknown>
     conversation.status = stage === "fechado" || stage === "perdido" ? stage : "aberta";
     conversation.assigned_to = assignedTo;
     conversation.bot = {
-      status: assignedTo ? "human" : conversation.bot?.status === "completed" ? "completed" : botStatus,
-      step: botStep,
+      status: assignedTo ? "human" : resetBot ? botStatus : conversation.bot?.status === "completed" ? "completed" : botStatus,
+      step: resetBot ? botStep : conversation.bot?.step || botStep,
       answers: Object.keys(botAnswers).length ? botAnswers : conversation.bot?.answers || {},
       updated_at: now,
     };
@@ -446,14 +447,18 @@ async function sendEvolutionText(config: EvolutionConfig, number: string, text: 
   if (!config.evolutionUrl || !config.evolutionApiKey || !config.evolutionInstanceName) {
     return { ok: false, error: "EVOLUTION_CONFIG_MISSING" };
   }
-  const response = await fetch(`${config.evolutionUrl.replace(/\/+$/, "")}/message/sendText/${encodeURIComponent(config.evolutionInstanceName)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: config.evolutionApiKey },
-    body: JSON.stringify({ number: normalizeCrmPhone(number), text }),
-    cache: "no-store",
-  });
-  const payload = await response.json().catch(() => ({}));
-  return response.ok ? { ok: true } : { ok: false, error: String(payload?.response?.message || payload?.message || `EVOLUTION_SEND_FAILED_${response.status}`) };
+  try {
+    const response = await fetch(`${config.evolutionUrl.replace(/\/+$/, "")}/message/sendText/${encodeURIComponent(config.evolutionInstanceName)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: config.evolutionApiKey },
+      body: JSON.stringify({ number: normalizeCrmPhone(number), text }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true } : { ok: false, error: String(payload?.response?.message || payload?.message || `EVOLUTION_SEND_FAILED_${response.status}`) };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? `EVOLUTION_UNAVAILABLE: ${error.message}` : "EVOLUTION_UNAVAILABLE" };
+  }
 }
 
 async function processTriageBot(conversation: WhatsAppConversation, event: WebhookEvent, config: EvolutionConfig) {

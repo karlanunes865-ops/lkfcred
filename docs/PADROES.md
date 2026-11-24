@@ -19,6 +19,8 @@ Prova: rota publica do CRM `/api/whatsapp/conversations?action=media...` devolve
 
 ## Bot de triagem do WhatsApp
 
+Atualizacao: um erro de comunicacao com a Evolution nao pode derrubar o POST da landing. O lead deve ser salvo no Kanban, a falha deve ficar registrada como `TRIAGE_SEND_FAILED` e o webhook deve continuar respondendo 200 para permitir nova tentativa/atendimento humano. A protecao contra duplicidade vale apenas por uma janela curta; um novo lead do mesmo telefone reativa o bot.
+
 Sintoma: o lead aparecia na planilha e no Kanban, mas o bot nao respondia no WhatsApp.
 Causa-raiz: algumas conversas eram criadas pelo fluxo antigo/cacheado do CRM sem `bot.status=active`; quando a resposta chegava no webhook, o log retornava `bot_not_active`.
 Solucao: o webhook passou a ligar a triagem automaticamente para conversa em `nova`, sem vendedor responsavel e com bot habilitado. Na criacao do lead, a primeira pergunta tambem e enviada e gravada no card.
