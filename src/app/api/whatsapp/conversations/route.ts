@@ -8,7 +8,7 @@ import {
   loadWhatsAppStore,
   readStoredAttachment,
   updateConversationState,
-} from "@/lib/whatsappStore";
+} from "@/app/whatsappStore";
 
 type WebhookConfig = {
   apiUrl: string;

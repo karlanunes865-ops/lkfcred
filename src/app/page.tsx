@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ClientDossier } from "@/components/clientDossier";
+import { ClientDossier } from "@/app/clientDossier";
 
 type Client = {
   id: number;

@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import {
   appendConversationMessage as appendStoredConversationMessage,
   createConversationFromCrm,
-} from "@/lib/whatsappStore";
+} from "@/app/whatsappStore";
 
 type WebhookConfig = {
   apiUrl: string;
