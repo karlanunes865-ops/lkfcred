@@ -7,7 +7,7 @@ import {
   readStoredAttachment,
   updateConversationState,
   upsertConversationFromWebhook,
-} from "@/lib/whatsapp-store";
+} from "@/lib/whatsappStore";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

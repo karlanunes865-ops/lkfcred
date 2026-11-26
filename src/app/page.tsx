@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ClientDossier } from "@/components/client-dossier";
+import { ClientDossier } from "@/components/clientDossier";
 
 type Client = {
   id: number;
@@ -3513,6 +3513,7 @@ export default function Home() {
       body: JSON.stringify({
         panel,
         connection_name: integrationConnectionName || INTEGRATION_LABELS[panel],
+        connection_id: selectedIntegrationConnectionId || undefined,
         cpfs: [cleanCpf],
         has_credentials: true,
         source: "texto",
@@ -3522,9 +3523,17 @@ export default function Home() {
       setStatus(`Falha ao registrar consulta individual: ${data.error || "erro desconhecido"}`);
       return;
     }
+    const execution = await apiRequest(`${API_URL}/consultation-batches/${data.id}/execute`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
     await loadIntegrationJobs(panel);
     setIntegrationActionMode("progresso");
-    setStatus(`Consulta individual registrada para ${INTEGRATION_LABELS[panel]}. Quando o retorno da integração entrar, o cliente será atualizado automaticamente no CRM.`);
+    setStatus(
+      execution.response.ok
+        ? `Consulta individual executada em ${INTEGRATION_LABELS[panel]}. Veja o retorno na aba Progresso.`
+        : `Consulta registrada, mas a execução falhou: ${execution.data.error || "erro desconhecido"}`
+    );
   }
 
   async function createIntegrationBatch(panel: Exclude<IntegrationPanel, null>) {
@@ -3548,6 +3557,7 @@ export default function Home() {
       body: JSON.stringify({
         panel,
         connection_name: selectedConnection.connection_name || INTEGRATION_LABELS[panel],
+        connection_id: Number(selectedConnection.id || 0) || undefined,
         cpfs,
         has_credentials: hasCredentials,
         source: "texto",
@@ -3558,6 +3568,16 @@ export default function Home() {
       return;
     }
     const batch = data as { id: number };
+    let executionError = "";
+    if (panel === "consultaOffline") {
+      const execution = await apiRequest(`${API_URL}/consultation-batches/${batch.id}/execute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!execution.response.ok) {
+        executionError = execution.data.error || `HTTP ${execution.response.status}`;
+      }
+    }
     await loadIntegrationJobs(panel);
     if (panel === "portalConsignado" && integrationSession?.status === "pronta" && Number(batch.id || 0) > 0) {
       await activateIntegrationBatchSession(Number(batch.id), panel);
@@ -3568,7 +3588,9 @@ export default function Home() {
     }
     setIntegrationActionMode(panel === "portalConsignado" ? "conexao" : "progresso");
     setStatus(
-      panel === "portalConsignado"
+      executionError
+        ? `Lote criado, mas a execução falhou: ${executionError}`
+        : panel === "portalConsignado"
         ? `Lote criado com ${cpfs.length} CPF(s). Agora marque a sessão do portal como pronta para iniciar a consulta.`
         : hasCredentials
           ? `Lote criado com ${cpfs.length} CPF(s) para ${INTEGRATION_LABELS[panel]}.`
