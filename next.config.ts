@@ -2,11 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig =
   process.env.STATIC_EXPORT === "1"
-    ? {
+      ? {
+          experimental: { webpackBuildWorker: false, cpus: 1 },
         output: "export",
         trailingSlash: true,
       }
-    : {
+      : {
+          experimental: { webpackBuildWorker: false, cpus: 1 },
         output: "standalone",
         async rewrites() {
           return {
